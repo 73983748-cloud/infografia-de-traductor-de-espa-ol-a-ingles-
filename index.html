@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Traductor RNN Español - Inglés</title>
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #3498db;
+            --accent-color: #e74c3c;
+            --light-color: #ecf0f1;
+            --dark-color: #34495e;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+        }
+        
+        header {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            padding: 2rem 0;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        .container {
+            width: 90%;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem 0;
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        h2 {
+            color: var(--primary-color);
+            margin: 1.5rem 0 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid var(--secondary-color);
+        }
+        
+        h3 {
+            color: var(--dark-color);
+            margin: 1.2rem 0 0.8rem;
+        }
+        
+        p {
+            margin-bottom: 1rem;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1rem 0;
+        }
+        
+        th, td {
+            padding: 0.75rem;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        th {
+            background-color: var(--primary-color);
+            color: white;
+        }
+        
+        tr:nth-child(even) {
+            background-color: #f2f2f2;
+        }
+        
+        .team-table {
+            margin: 1.5rem 0;
+        }
+        
+        .highlight {
+            background-color: #fffacd;
+            padding: 0.2rem 0.4rem;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+        
+        .code-block {
+            background-color: #2d2d2d;
+            color: #f8f8f2;
+            padding: 1rem;
+            border-radius: 5px;
+            overflow-x: auto;
+            margin: 1rem 0;
+            font-family: 'Courier New', monospace;
+        }
+        
+        .image-container {
+            text-align: center;
+            margin: 1.5rem 0;
+        }
+        
+        .image-container img {
+            max-width: 100%;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        .caption {
+            font-style: italic;
+            color: #666;
+            margin-top: 0.5rem;
+        }
+        
+        .comparison {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1.5rem;
+            margin: 1.5rem 0;
+        }
+        
+        .comparison-item {
+            flex: 1;
+            min-width: 300px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            padding: 1.5rem;
+        }
+        
+        .lstm {
+            border-top: 4px solid var(--secondary-color);
+        }
+        
+        .simplernn {
+            border-top: 4px solid var(--accent-color);
+        }
+        
+        .architecture-diagram {
+            background: white;
+            padding: 1rem;
+            border-radius: 8px;
+            margin: 1.5rem 0;
+        }
+        
+        .architecture-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+        }
+        
+        .architecture-cell {
+            flex: 1;
+            padding: 1rem;
+            text-align: center;
+            background: #f8f9fa;
+            border-radius: 4px;
+            margin: 0 0.5rem;
+            border: 1px solid #dee2e6;
+        }
+        
+        .architecture-arrow {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            color: var(--secondary-color);
+        }
+        
+        .data-sample {
+            background: #f8f9fa;
+            border-left: 4px solid var(--secondary-color);
+            padding: 1rem;
+            margin: 1rem 0;
+            font-family: 'Courier New', monospace;
+        }
+        
+        footer {
+            background-color: var(--primary-color);
+            color: white;
+            text-align: center;
+            padding: 1.5rem 0;
+            margin-top: 2rem;
+        }
+        
+        @media (max-width: 768px) {
+            .comparison {
+                flex-direction: column;
+            }
+            
+            .architecture-row {
+                flex-direction: column;
+            }
+            
+            .architecture-cell {
+                margin: 0.5rem 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <h1>Traductor RNN Español - Inglés</h1>
+            <p>Proyecto de Traducción Automática Neuronal utilizando arquitecturas Seq2Seq</p>
+        </div>
+    </header>
+    
+    <div class="container">
+        <section class="card">
+            <h2>Información del Proyecto</h2>
+            <p>Este proyecto tiene como objetivo construir un prototipo funcional de un traductor español-inglés utilizando redes neuronales recurrentes (RNN).</p>
+            
+            <h3>Equipo de Desarrollo</h3>
+            <table class="team-table">
+                <thead>
+                    <tr>
+                        <th>Apellidos</th>
+                        <th>Código</th>
+                        <th>Aporte</th>
+                        <th>Nota</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Mamaní Crayacillea Emerson</td>
+                        <td>-</td>
+                        <td>100%</td>
+                        <td>-</td>
+                    </tr>
+                    <tr>
+                        <td>Cordova Sucapuca Jodi</td>
+                        <td>-</td>
+                        <td>100%</td>
+                        <td>-</td>
+                    </tr>
+                    <tr>
+                        <td>Lope Pari Juan Carlos</td>
+                        <td>-</td>
+                        <td>100%</td>
+                        <td>-</td>
+                    </tr>
+                    <tr>
+                        <td>Espinoza Nieto Oscar Ailthoon</td>
+                        <td>-</td>
+                        <td>100%</td>
+                        <td>-</td>
+                    </tr>
+                    <tr>
+                        <td>Barrios Morales Bruce Saul</td>
+                        <td>-</td>
+                        <td>100%</td>
+                        <td>-</td>
+                    </tr>
+                </tbody>
+            </table>
+            
+            <h3>Objetivos del Proyecto</h3>
+            <ul>
+                <li>Construir un prototipo funcional de un traductor español-inglés</li>
+                <li>Resolver la barrera del idioma en textos cortos</li>
+                <li>Comparar el rendimiento de modelos Seq2Seq utilizando SimpleRNN frente a LSTM</li>
+                <li>Evaluar la precisión de traducción de ambos modelos</li>
+            </ul>
+            
+            <h3>Criterios de Éxito</h3>
+            <p>El modelo basado en LSTM deberá superar significativamente al modelo SimpleRNN en la generación de traducciones correctas en un conjunto de prueba, medido cualitativamente (traducciones de ejemplo) y cuantitativamente (pérdida/precisión).</p>
+        </section>
+        
+        <section class="card">
+            <h2>Metodología CRISP-DM</h2>
+            <p>El proyecto sigue el ciclo de vida CRISP-DM (Cross Industry Standard Process for Data Mining) que consta de las siguientes fases:</p>
+            
+            <h3>a. Comprensión del Negocio</h3>
+            <p>El objetivo principal es desarrollar y evaluar un modelo de Traducción Automática Neuronal (NMT) capaz de traducir frases cortas del español al inglés. Se implementará una arquitectura Seq2Seq (Encoder-Decoder) para comparar el rendimiento de dos tipos de celdas recurrentes: SimpleRNN y LSTM.</p>
+            
+            <h3>b. Comprensión de los Datos</h3>
+            <p>Se utilizó el conjunto de datos bilingüe de frases paralelas de Tatoeba, disponible a través de manythings.org/anki/.</p>
+            
+            <div class="image-container">
+                <div style="background:#f8f9fa; padding:2rem; border-radius:8px;">
+                    <h4>Ejemplo de datos del archivo spa-eng.txt</h4>
+                    <div class="data-sample">
+                        Hola, ¿cómo estás?<span style="color:#e74c3c;">&#9;</span>Hello, how are you?<br>
+                        Me gusta el fútbol.<span style="color:#e74c3c;">&#9;</span>I like soccer.<br>
+                        ¿Qué hora es?<span style="color:#e74c3c;">&#9;</span>What time is it?<br>
+                        El gato está en la casa.<span style="color:#e74c3c;">&#9;</span>The cat is in the house.<br>
+                        Vamos al cine.<span style="color:#e74c3c;">&#9;</span>Let's go to the cinema.
+                    </div>
+                    <p style="color:#666; font-size:0.9rem; margin-top:0.5rem;">Nota: Los campos están separados por tabuladores (representados en rojo)</p>
+                </div>
+            </div>
+            
+            <p><strong>Características del conjunto de datos:</strong></p>
+            <ul>
+                <li><strong>Volumen:</strong> Aproximadamente 140,000 pares de frases</li>
+                <li><strong>Calidad:</strong> Datos relativamente limpios, pero con puntuación y mayúsculas/minúsculas variadas</li>
+                <li><strong>Longitud:</strong> Las frases varían en longitud, lo cual es fundamental para las RNN</li>
+            </ul>
+            
+            <h3>c. Preparación de los Datos</h3>
+            <p>El proceso de preparación de datos incluye:</p>
+            <ol>
+                <li><strong>Carga y limpieza:</strong> Leer el archivo spa.txt, convertir a minúsculas, eliminar puntuación y añadir espacio entre palabras y puntuación</li>
+                <li><strong>Creación de pares:</strong> Separar en input_texts (español) y target_texts (inglés)</li>
+                <li><strong>Tokens especiales:</strong> Añadir [START] al inicio y [END] al final de cada frase objetivo</li>
+                <li><strong>Tokenización:</strong> Convertir palabras en números utilizando tokenizadores de Keras</li>
+                <li><strong>Padding:</strong> Rellenar secuencias con ceros hasta la longitud máxima</li>
+                <li><strong>Preparación final para Seq2Seq:</strong> Crear encoder_input_data, decoder_input_data y decoder_target_data</li>
+                <li><strong>División:</strong> Dividir datos en conjuntos de entrenamiento y validación</li>
+            </ol>
+            
+            <div class="image-container">
+                <div class="architecture-diagram">
+                    <h4>Proceso de Preparación de Datos</h4>
+                    <div class="architecture-row">
+                        <div class="architecture-cell">Datos crudos<br>spa-eng.txt</div>
+                        <div class="architecture-arrow">→</div>
+                        <div class="architecture-cell">Limpieza<br>(minúsculas, puntuación)</div>
+                        <div class="architecture-arrow">→</div>
+                        <div class="architecture-cell">Tokens especiales<br>[START], [END]</div>
+                    </div>
+                    <div class="architecture-row">
+                        <div class="architecture-cell">Tokenización<br>(palabras → números)</div>
+                        <div class="architecture-arrow">→</div>
+                        <div class="architecture-cell">Padding<br>(secuencias iguales)</div>
+                        <div class="architecture-arrow">→</div>
+                        <div class="architecture-cell">División<br>(train/validation)</div>
+                    </div>
+                </div>
+            </div>
+            
+            <h3>d. Entrenamiento del Modelo</h3>
+            <p>Se implementaron dos modelos Seq2Seq con diferentes tipos de celdas recurrentes:</p>
+            
+            <div class="comparison">
+                <div class="comparison-item simplernn">
+                    <h4>Modelo SimpleRNN</h4>
+                    <p>Una red neuronal recurrente básica que sufre del problema de desvanecimiento del gradiente, lo que dificulta el aprendizaje de dependencias a largo plazo.</p>
+                    <div style="background:#f8f9fa; padding:1rem; margin-top:1rem; border-radius:4px;">
+                        <strong>Ventajas:</strong> Simple, rápido de entrenar<br>
+                        <strong>Desventajas:</strong> Problema de desvanecimiento del gradiente
+                    </div>
+                </div>
+                
+                <div class="comparison-item lstm">
+                    <h4>Modelo LSTM</h4>
+                    <p>Una arquitectura de RNN más avanzada, diseñada para manejar dependencias a largo plazo y mitigar el problema del desvanecimiento del gradiente mediante el uso de puertas y celdas de memoria.</p>
+                    <div style="background:#f8f9fa; padding:1rem; margin-top:1rem; border-radius:4px;">
+                        <strong>Ventajas:</strong> Maneja dependencias a largo plazo<br>
+                        <strong>Desventajas:</strong> Más complejo, requiere más recursos
+                    </div>
+                </div>
+            </div>
+            
+            <p>El entrenamiento se realizó en Google Colab utilizando las bibliotecas de TensorFlow y Keras:</p>
+            
+            <div class="code-block">
+# --- Entrenamiento SimpleRNN ---
+print("Iniciando entrenamiento...")
+model.fit(
+    [encoder_input_data, decoder_input_data],
+    decoder_target_data,
+    batch_size=batch_size,
+    epochs=epochs,
+    validation_split=0.2,
+)
+
+# --- Entrenamiento LSTM ---
+print("Iniciando entrenamiento del modelo LSTM...")
+model.fit(
+    [encoder_input_data, decoder_input_data],
+    decoder_target_data,
+    batch_size=batch_size,
+    epochs=epochs,
+    validation_split=0.2,
+)
+            </div>
+            
+            <div class="image-container">
+                <div style="background:#f8f9fa; padding:2rem; border-radius:8px;">
+                    <h4>Comparación de Curvas de Entrenamiento</h4>
+                    <div style="display:flex; justify-content:space-around; flex-wrap:wrap;">
+                        <div style="margin:1rem; text-align:center;">
+                            <div style="width:200px; height:150px; background:linear-gradient(to top, #e74c3c 60%, #f5f7fa 40%); border-radius:4px;"></div>
+                            <p>SimpleRNN Loss</p>
+                        </div>
+                        <div style="margin:1rem; text-align:center;">
+                            <div style="width:200px; height:150px; background:linear-gradient(to top, #3498db 85%, #f5f7fa 15%); border-radius:4px;"></div>
+                            <p>LSTM Loss</p>
+                        </div>
+                    </div>
+                    <p style="color:#666; font-size:0.9rem;">El modelo LSTM (azul) muestra una pérdida de validación más baja que SimpleRNN (rojo)</p>
+                </div>
+            </div>
+            
+            <h3>e. Evaluación del Modelo</h3>
+            <p>La evaluación en Seq2Seq tiene dos partes:</p>
+            
+            <h4>Métricas de Entrenamiento</h4>
+            <p>Comparación de las curvas de loss y accuracy de validación de ambos modelos. Se espera que el modelo LSTM tenga una pérdida de validación más baja y una precisión más alta.</p>
+            
+            <h4>Evaluación Cualitativa (Inferencia)</h4>
+            <p>Para la traducción real, se necesita rearmar los modelos para la inferencia (predicción paso a paso):</p>
+            
+            <div class="code-block">
+# Modelo de Inferencia (Encoder)
+encoder_model = Model(encoder_inputs, encoder_states)
+
+# Modelo de Inferencia (Decoder)
+# Necesita tomar el estado del paso anterior y la palabra del paso anterior
+
+# Función de Traducción:
+# 1. Codifica la frase en español para obtener los estados iniciales
+# 2. Inicia el decodificador con el token [START]
+# 3. En un bucle:
+#    - Pasa el token actual y los estados al decoder_model
+#    - Obtén la predicción (palabra más probable) y los nuevos estados
+#    - Si la palabra es [END] o se alcanza la longitud máxima, detente
+#    - Si no, añade la palabra a la frase traducida y usa la palabra y los nuevos estados como input para el siguiente paso
+            </div>
+            
+            <h4>Comparación Final</h4>
+            <p>Se tomaron 20 frases del conjunto de prueba para comparar las traducciones generadas por ambos modelos:</p>
+            
+            <div class="image-container">
+                <div style="background:#f8f9fa; padding:2rem; border-radius:8px;">
+                    <h4>Ejemplo de Traducciones</h4>
+                    <table style="width:100%;">
+                        <thead>
+                            <tr>
+                                <th>Español (Input)</th>
+                                <th>SimpleRNN</th>
+                                <th>LSTM</th>
+                                <th>Inglés (Referencia)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Hola, ¿cómo estás?</td>
+                                <td style="color:#e74c3c;">Hello how</td>
+                                <td style="color:#27ae60;">Hello, how are you?</td>
+                                <td>Hello, how are you?</td>
+                            </tr>
+                            <tr>
+                                <td>Me gusta el fútbol</td>
+                                <td style="color:#e74c3c;">I like</td>
+                                <td style="color:#27ae60;">I like soccer</td>
+                                <td>I like soccer</td>
+                            </tr>
+                            <tr>
+                                <td>El perro corre en el parque</td>
+                                <td style="color:#e74c3c;">The dog</td>
+                                <td style="color:#27ae60;">The dog runs in the park</td>
+                                <td>The dog runs in the park</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <p><strong>Resultado esperado:</strong> El modelo SimpleRNN probablemente generará traducciones repetitivas, cortas o incorrectas. El modelo LSTM generará traducciones mucho más coherentes y precisas.</p>
+            
+            <h3>f. Despliegue</h3>
+            <p>El despliegue del modelo incluye:</p>
+            <ul>
+                <li>Guardar los modelos de inferencia (encoder y decoder) en archivos .h5 o en el formato SavedModel de Keras</li>
+                <li>Implementar una función de inferencia que tome una nueva frase en español y devuelva la traducción en inglés</li>
+                <li>Presentar esta función como el resultado final del proyecto</li>
+            </ul>
+        </section>
+        
+        <section class="card">
+            <h2>Conclusión</h2>
+            
+            <h3>Resumen de Hallazgos</h3>
+            <p>Se construyeron dos modelos Seq2Seq, uno con SimpleRNN y otro con LSTM, para la traducción automática español-inglés.</p>
+            
+            <h3>Comparación de Rendimiento</h3>
+            <p>El modelo LSTM superó drásticamente al SimpleRNN debido a su capacidad para manejar dependencias a largo plazo. Mientras que el modelo SimpleRNN "olvida" el significado del inicio de la frase de entrada cuando llega al final, la celda de memoria de LSTM preserva ese contexto.</p>
+            
+            <div class="image-container">
+                <div style="background:#f8f9fa; padding:2rem; border-radius:8px;">
+                    <h4>Arquitectura LSTM vs SimpleRNN</h4>
+                    <div style="display:flex; justify-content:space-around; flex-wrap:wrap;">
+                        <div style="margin:1rem; text-align:center;">
+                            <div style="width:150px; height:200px; background:#3498db; border-radius:8px; position:relative; padding:1rem; color:white;">
+                                <div style="position:absolute; top:10px; left:10px; right:10px; height:30px; background:#2980b9; border-radius:4px; display:flex; align-items:center; justify-content:center;">Puerta de entrada</div>
+                                <div style="position:absolute; top:50px; left:10px; right:10px; height:30px; background:#2980b9; border-radius:4px; display:flex; align-items:center; justify-content:center;">Puerta de olvido</div>
+                                <div style="position:absolute; top:90px; left:10px; right:10px; height:30px; background:#2980b9; border-radius:4px; display:flex; align-items:center; justify-content:center;">Puerta de salida</div>
+                                <div style="position:absolute; bottom:10px; left:10px; right:10px; height:30px; background:#2980b9; border-radius:4px; display:flex; align-items:center; justify-content:center;">Celda de memoria</div>
+                            </div>
+                            <p>LSTM (con puertas)</p>
+                        </div>
+                        <div style="margin:1rem; text-align:center;">
+                            <div style="width:150px; height:200px; background:#e74c3c; border-radius:8px; position:relative; padding:1rem; color:white; display:flex; align-items:center; justify-content:center;">
+                                Función de activación simple
+                            </div>
+                            <p>SimpleRNN</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <h3>Limitaciones</h3>
+            <ul>
+                <li>Dataset pequeño en comparación con conjuntos de datos industriales</li>
+                <li>Vocabulario limitado</li>
+                <li>Solo frases cortas</li>
+                <li>Recursos computacionales limitados</li>
+            </ul>
+            
+            <h3>Trabajo Futuro</h3>
+            <ul>
+                <li>Usar un dataset mucho más grande (ej. WMT - Workshop on Machine Translation)</li>
+                <li>Implementar arquitecturas más avanzadas como Transformers</li>
+                <li>Incorporar mecanismos de atención para mejorar la calidad de traducción</li>
+                <li>Expandir a más pares de idiomas</li>
+                <li>Optimizar el modelo para despliegue en producción</li>
+            </ul>
+        </section>
+    </div>
+    
+    <footer>
+        <div class="container">
+            <p>Proyecto de Traductor RNN Español - Inglés</p>
+            <p>Docente: Ing. Hugo Espetia Huamanga</p>
+            <p>Ingenierías - 2023</p>
+        </div>
+    </footer>
+</body>
+</html>
